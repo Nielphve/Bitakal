@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BITAKAL AI</title>
+
+    <link rel="icon" type="image/png" href="{{ url_for('static', filename='Bitakal.png') }}">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        :root {
+            --bg-color: #060b13;
+            --panel-bg: rgba(13, 21, 37, 0.6);
+            --accent-color: #00f0ff;
+            --accent-glow: rgba(0, 240, 255, 0.3);
+            --text-main: #f1f5f9;
+            --text-muted: #64748b;
+            --bot-bubble: rgba(30, 41, 59, 0.5);
+            --user-bubble: rgba(0, 240, 255, 0.15);
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background: var(--bg-color);
+            color: var(--text-main);
+            margin: 0;
+            padding: 0;
+            display: flex;
+            height: 100vh;
+            width: 100vw;
+            overflow: hidden;
+        }
+
+        #particles-js {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            z-index: 1;
+        }
+
+        .app-container {
+            position: relative;
+            z-index: 2;
+            display: flex;
+            width: 100%;
+            height: 100%;
+            padding: 20px;
+            box-sizing: border-box;
+            gap: 20px;
+        }
+
+        .info-sidebar {
+            flex: 1;
+            max-width: 300px;
+            background: var(--panel-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(0, 240, 255, 0.1);
+            border-radius: 20px;
+            padding: 25px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            transition: all 0.3s ease;
+        }
+        .info-sidebar:hover {
+            border-color: rgba(0, 240, 255, 0.25);
+            box-shadow: 0 0 30px rgba(0, 240, 255, 0.05);
+        }
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .brand-logo {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, #00f0ff, #7000ff);
+            border-radius: 50%;
+            box-shadow: 0 0 15px var(--accent-glow);
+        }
+        .brand h2 {
+            margin: 0;
+            font-size: 1.2rem;
+            font-weight: 700;
+            letter-spacing: 1px;
+            background: linear-gradient(to right, #00f0ff, #a855f7);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .status-container { margin-top: 30px; }
+        .status-item {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .status-item i { color: var(--accent-color); width: 16px; }
+
+        .chat-wrapper {
+            flex: 3;
+            background: var(--panel-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(0, 240, 255, 0.1);
+            border-radius: 20px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+
+        #chat-area {
+            flex: 1;
+            padding: 30px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        /* LAYOUT ROW + AVATAR */
+        .msg-row {
+            display: flex;
+            width: 100%;
+            gap: 12px;
+            align-items: flex-end;
+        }
+        .msg-row.user { justify-content: flex-end; }
+        .msg-row.bot { justify-content: flex-start; }
+
+        .avatar {
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.85rem;
+            box-shadow: 0 0 10px rgba(0,0,0,0.3);
+        }
+        .bot .avatar {
+            background: rgba(0, 240, 255, 0.2);
+            border: 1px solid var(--accent-color);
+            color: var(--accent-color);
+        }
+        .user .avatar {
+            background: rgba(168, 85, 247, 0.2);
+            border: 1px solid #a855f7;
+            color: #a855f7;
+            order: 2; /* Taruh di kanan bubble */
+        }
+
+        .bubble {
+            max-width: 65%;
+            padding: 14px 20px;
+            border-radius: 16px;
+            font-size: 0.95rem;
+            line-height: 1.5;
+            word-wrap: break-word;
+            white-space: pre-wrap;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+        .user .bubble {
+            background: var(--user-bubble);
+            border: 1px solid rgba(0, 240, 255, 0.3);
+            border-bottom-right-radius: 4px;
+            color: #ffffff;
+            order: 1;
+        }
+        .bot .bubble {
+            background: var(--bot-bubble);
+            border: 1px solid rgba(255,255,255,0.05);
+            border-bottom-left-radius: 4px;
+            color: #e2e8f0;
+        }
+
+        /* ANIMASI TYPING DOTS */
+        .typing-indicator {
+            display: flex;
+            gap: 5px;
+            padding: 5px 0;
+            align-items: center;
+        }
+        .typing-indicator span {
+            width: 7px;
+            height: 7px;
+            background: var(--accent-color);
+            border-radius: 50%;
+            animation: bounce 1.4s infinite ease-in-out both;
+        }
+        .typing-indicator span:nth-child(1) { animation-delay: -0.32s; }
+        .typing-indicator span:nth-child(2) { animation-delay: -0.16s; }
+
+        @keyframes bounce {
+            0%, 80%, 100% { transform: scale(0); }
+            40% { transform: scale(1.0); }
+        }
+
+        .input-panel {
+            padding: 20px 30px 25px 30px;
+            background: rgba(8, 14, 27, 0.8);
+            border-top: 1px solid rgba(255,255,255,0.05);
+        }
+        .input-box-wrapper {
+            display: flex;
+            background: rgba(30, 41, 59, 0.4);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 14px;
+            padding: 6px 10px;
+            align-items: center;
+            gap: 10px;
+            transition: all 0.3s ease;
+        }
+        .input-box-wrapper:focus-within {
+            border-color: var(--accent-color);
+            box-shadow: 0 0 15px rgba(0, 240, 255, 0.2);
+        }
+        .input-box-wrapper input {
+            flex: 1;
+            background: transparent;
+            border: none;
+            outline: none;
+            color: white;
+            padding: 10px;
+            font-size: 0.95rem;
+        }
+
+        .action-btn {
+            background: transparent;
+            border: none;
+            width: 42px;
+            height: 42px;
+            border-radius: 10px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.1rem;
+            transition: all 0.2s ease;
+        }
+        .btn-send { color: var(--bg-color); background: var(--accent-color); box-shadow: 0 0 12px var(--accent-glow); }
+        .btn-send:hover { transform: scale(1.05); box-shadow: 0 0 20px rgba(0, 240, 255, 0.5); background: #38bdf8; }
+        .btn-mic { color: #ef4444; background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.2); }
+        .btn-mic:hover { background: #ef4444; color: white; transform: scale(1.05); }
+        .btn-mic.listening { animation: pulse-red 1.5s infinite; background: #ef4444; color: white; }
+
+        @keyframes pulse-red {
+            0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+            70% { box-shadow: 0 0 0 12px rgba(239, 68, 68, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+        }
+
+        #chat-area::-webkit-scrollbar { width: 6px; }
+        #chat-area::-webkit-scrollbar-track { background: transparent; }
+        #chat-area::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 10px; }
+        #chat-area::-webkit-scrollbar-thumb:hover { background: var(--accent-color); }
+        .footer-credit { font-size: 0.75rem; color: #334155; text-align: center; margin-top: auto; }
+
+        @media (max-width: 768px) {
+            .app-container { flex-direction: column; padding: 10px; gap: 10px; height: 100vh; }
+            .info-sidebar { max-width: 100%; flex: none; padding: 15px; flex-direction: row; align-items: center; justify-content: space-between; }
+            .status-container { margin-top: 0; display: flex; gap: 15px; }
+            .status-item { margin-bottom: 0; font-size: 0.75rem; }
+            .footer-credit { display: none; }
+            .bubble { max-width: 80%; }
+        }
+    </style>
+</head>
+<body>
+ 
+    <div id="particles-js"></div>
+    
+    <div class="app-container">
+        <div class="info-sidebar">
+            <div>
+                <div class="brand">
+                    <div class="brand-logo"></div>
+                    <h2>BITAKAL AI SYSTEM</h2>
+                </div>
+                <div class="status-container">
+                    <div class="status-item"><i class="fa-solid fa-bolt"></i> <span>Quantum Core: Active v2.5</span></div>
+                    <div class="status-item"><i class="fa-solid fa-circle" style="color:#00f0ff; font-size:0.6rem; filter: drop-shadow(0 0 4px #00f0ff);"></i> <span>Neural Network: Online</span></div>
+                    <div class="status-item"><i class="fa-solid fa-server"></i> <span>Secure Uplink: Port 5000</span></div>
+                </div>
+            </div>
+            <div class="footer-credit">BITAKAL</div>
+        </div>
+
+        <div class="chat-wrapper">
+            <div id="chat-area">
+                <div class="msg-row bot">
+                    <div class="avatar"><i class="fa-solid fa-robot"></i></div>
+                    <div class="bubble">Halo Bos! Ada yang bisa Bitakal bantu? Tekan mic atau ketik perintah di bawah ya.</div>
+                </div>
+            </div>
+            
+            <div class="input-panel">
+                <div class="input-box-wrapper">
+                    <button class="action-btn btn-mic" id="micBtn" onclick="mulaiBicara()">
+                        <i class="fa-solid fa-microphone"></i>
+                    </button>
+                    <input type="text" id="userInput" placeholder="Ketik perintah sistem ke Bitakal..." onkeypress="handleKeyPress(event)">
+                    <button class="action-btn btn-send" onclick="kirimPerintah()">
+                        <i class="fa-solid fa-paper-plane"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/particles.js/2.0.0/particles.min.js"></script>
+
+    <script>
+        particlesJS("particles-js", {
+            "particles": {
+                "number": { "value": 40, "density": { "enable": true, "value_area": 1000 } },
+                "color": { "value": "#00f0ff" },
+                "shape": { "type": "circle" },
+                "opacity": { "value": 0.15, "random": true },
+                "size": { "value": 2, "random": true },
+                "line_linked": { "enable": true, "distance": 180, "color": "#00f0ff", "opacity": 0.08, "width": 1 },
+                "move": { "enable": true, "speed": 0.8, "direction": "none", "random": true, "out_mode": "out" }
+            },
+            "retina_detect": true
+        });
+
+        // Fitur 1 & 4: Efek Ketikan + Auto-Scroll + Avatar Bot
+        function appendBotBubbleWithEffect(text, speed) {
+            const chatArea = document.getElementById('chat-area');
+            const msgRow = document.createElement('div');
+            msgRow.className = 'msg-row bot';
+            
+            msgRow.innerHTML = `
+                <div class="avatar"><i class="fa-solid fa-robot"></i></div>
+                <div class="bubble"></div>
+            `;
+            
+            chatArea.appendChild(msgRow);
+            const bubble = msgRow.querySelector('.bubble');
+
+            let i = 0;
+            function typing() {
+                if (i < text.length) {
+                    bubble.innerHTML += text.charAt(i);
+                    i++;
+                    // AUTO SCROLL KE BAWAH OTOMATIS SAAT MENGETIK
+                    chatArea.scrollTop = chatArea.scrollHeight;
+                    setTimeout(typing, speed);
+                }
+            }
+            typing();
+        }
+
+        // Fitur 4: Avatar User
+        function appendUserBubble(text) {
+            const chatArea = document.getElementById('chat-area');
+            const msgRow = document.createElement('div');
+            msgRow.className = 'msg-row user';
+            
+            msgRow.innerHTML = `
+                <div class="avatar"><i class="fa-solid fa-user"></i></div>
+                <div class="bubble">${text}</div>
+            `;
+            
+            chatArea.appendChild(msgRow);
+            chatArea.scrollTop = chatArea.scrollHeight;
+        }
+
+        // Fitur 2: Menampilkan / Menghapus Logika Indikator Sedang Ngetik "..."
+        function toggleTypingIndicator(show) {
+            const chatArea = document.getElementById('chat-area');
+            const existingIndicator = document.getElementById('typing-loader');
+            
+            if (show && !existingIndicator) {
+                const msgRow = document.createElement('div');
+                msgRow.className = 'msg-row bot';
+                msgRow.id = 'typing-loader';
+                msgRow.innerHTML = `
+                    <div class="avatar"><i class="fa-solid fa-robot"></i></div>
+                    <div class="bubble" style="padding: 12px 20px;">
+                        <div class="typing-indicator"><span></span><span></span><span></span></div>
+                    </div>
+                `;
+                chatArea.appendChild(msgRow);
+                chatArea.scrollTop = chatArea.scrollHeight;
+            } else if (!show && existingIndicator) {
+                existingIndicator.remove();
+            }
+        }
+
+        function ujangNgomong(teks) {
+            const suara = new SpeechSynthesisUtterance();
+            suara.text = teks;
+            suara.lang = "id-ID";
+            window.speechSynthesis.speak(suara);
+        }
+
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (SpeechRecognition) {
+            const recognition = new SpeechRecognition();
+            recognition.lang = "id-ID";
+            recognition.onstart = () => { document.getElementById('micBtn').classList.add('listening'); };
+            recognition.onend = () => { document.getElementById('micBtn').classList.remove('listening'); };
+            recognition.onresult = (event) => {
+                document.getElementById('userInput').value = event.results[0][0].transcript;
+                kirimPerintah();
+            };
+            function mulaiBicara() { recognition.start(); }
+        }
+
+        async function kirimPerintah() {
+            const inputField = document.getElementById('userInput');
+            const perintah = inputField.value.trim();
+
+            if (!perintah) return;
+
+            appendUserBubble(perintah);
+            inputField.value = "";
+
+            // Munculkan tiga titik mengetik pas nunggu respon server Flask
+            toggleTypingIndicator(true);
+
+            try {
+                const respon = await fetch('/proses', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ perintah: perintah })
+                });
+
+                const data = await respon.json();
+                
+                // Hilangkan tiga titik, baru cetak jawaban aslinya
+                toggleTypingIndicator(false);
+                appendBotBubbleWithEffect(data.respon, 12);
+                ujangNgomong(data.respon);
+
+            } catch (error) {
+                toggleTypingIndicator(false);
+                appendBotBubbleWithEffect("Gagal terhubung ke asisten Python internal.", 12);
+                console.error(error);
+            }
+        }
+
+        function handleKeyPress(event) {
+            if (event.key === 'Enter') { kirimPerintah(); }
+        }
+    </script>
+</body>
+</html>
